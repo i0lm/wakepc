@@ -1,0 +1,62 @@
+name: Build Unsigned WakePC IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          xcodebuild -version
+
+      - name: Build unsigned WakePC.app (with Lock Screen widget)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project WakePC.xcodeproj \
+            -scheme WakePC \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned WakePC.ipa
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/WakePC.app"
+          test -d "$APP_PATH"
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          (cd build && zip -r -q ../WakePC.ipa Payload)
+          ls -lh WakePC.ipa
+
+      - name: Upload WakePC.ipa workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WakePC-unsigned-ipa
+          path: WakePC.ipa
+          retention-days: 30
+
+      - name: Publish WakePC.ipa to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-build-${{ github.run_number }}
+          name: WakePC Build #${{ github.run_number }} (Unsigned IPA)
+          body: |
+            Unsigned `WakePC.ipa` built on GitHub Actions (`macos-latest`).
+            Install on your iPhone from Windows using **Sideloadly** with your free Apple ID.
+          files: WakePC.ipa
