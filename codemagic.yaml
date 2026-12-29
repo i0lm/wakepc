@@ -1,0 +1,39 @@
+workflows:
+  wakepc-unsigned:
+    name: WakePC unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+    scripts:
+      - name: Print Xcode version
+        script: xcodebuild -version
+      - name: Build unsigned WakePC.app
+        script: |
+          set -o pipefail
+          xcodebuild \
+            -project WakePC.xcodeproj \
+            -scheme WakePC \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+      - name: Package unsigned WakePC.ipa
+        script: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/WakePC.app"
+          test -d "$APP_PATH"
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          (cd build && zip -r -q ../WakePC.ipa Payload)
+          ls -lh WakePC.ipa
+    artifacts:
+      - WakePC.ipa
