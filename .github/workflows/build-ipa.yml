@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   build-ipa:
-    runs-on: macos-15
+    runs-on: macos-14
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -57,6 +57,6 @@ jobs:
           tag_name: v1.0.0-build-${{ github.run_number }}
           name: WakePC Build #${{ github.run_number }} (Unsigned IPA)
           body: |
-            Unsigned `WakePC.ipa` built on GitHub Actions (`macos-15`).
+            Unsigned `WakePC.ipa` built on GitHub Actions (`macos-14`).
             Install on your iPhone from Windows using **Sideloadly** with your free Apple ID.
           files: WakePC.ipa
